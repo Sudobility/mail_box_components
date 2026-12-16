@@ -530,11 +530,16 @@ export const MasterDetailLayout: React.FC<MasterDetailLayoutProps> = ({
               </div>
             </div>
 
-            {/* Mobile Content View */}
+            {/* Mobile Content View.
+                `w-full` is load-bearing: `maxWidthClass` carries `mx-auto`, and auto side margins on a
+                flex item cancel `align-items: stretch`, so without an explicit width the pane shrinks to
+                its content's width instead of filling the viewport — a wide, full-bleed detail child (an
+                editor, a wide table) then overflows horizontally. `w-full` fills the pane; `max-w-*`/
+                `mx-auto` still cap and center it on wider (tablet) mobile widths. */}
             <div
               className={`md:hidden ${
                 mobileView === 'content' || slide
-                  ? 'flex flex-col flex-1 min-h-0'
+                  ? 'flex flex-col flex-1 min-h-0 min-w-0 w-full'
                   : 'hidden'
               } ${maxWidthClass} ${
                 slide
@@ -560,11 +565,15 @@ export const MasterDetailLayout: React.FC<MasterDetailLayoutProps> = ({
                 </button>
               )}
               <div
-                className={`${ui.background.surface} rounded-lg border ${ui.border.default} flex-1 min-h-0 overflow-y-auto ${detailClassName}`}
+                className={`${ui.background.surface} rounded-lg border ${ui.border.default} flex-1 min-h-0 min-w-0 overflow-y-auto ${detailClassName}`}
                 style={detailPanelStyle}
               >
+                {/* `h-full` matches the desktop wrapper (see the desktop panel above): a full-height,
+                    full-bleed detail child (e.g. an editor) needs a definite height to resolve its own
+                    `flex-1`/`h-full` against. Harmless for naturally-sized content, which just fills the
+                    scroll area it already sat at the top of. */}
                 <div
-                  className={`${detailPadding ? 'p-4' : ''} ${contentWrapperClass}`}
+                  className={`h-full ${detailPadding ? 'p-4' : ''} ${contentWrapperClass}`}
                   style={contentWrapperStyle}
                 >
                   {detailTitle && (
