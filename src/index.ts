@@ -57,6 +57,8 @@ export * from './ui/reveal-on-scroll';
 export * from './ui/section-badge';
 export * from './ui/section-header';
 export * from './ui/settings-list';
+// The RN `Skeleton`'s counterpart (shared code draws loading rows with it).
+export * from './ui/skeleton';
 export * from './ui/skip-navigation';
 export * from './ui/select';
 export * from './ui/sort-dropdown';
