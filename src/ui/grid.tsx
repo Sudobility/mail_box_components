@@ -1,11 +1,19 @@
 import React from 'react';
 import { cn } from '../lib/utils';
 
+/** A `Grid`'s column count: one number, or one per breakpoint. */
+export type GridCols =
+  number | { sm?: number; md?: number; lg?: number; xl?: number };
+
 export interface GridProps {
   /** Grid content */
   children: React.ReactNode;
-  /** Number of columns (responsive object or number) */
-  cols?: number | { sm?: number; md?: number; lg?: number; xl?: number };
+  /**
+   * Number of columns: a number, or one per breakpoint (`sm` is the base,
+   * `md`/`lg`/`xl` from Tailwind's widths up). The same type in
+   * `@sudobility/components-rn`.
+   */
+  cols?: GridCols;
   /** Gap between items */
   gap?: 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   /** Auto-fit columns with minimum width */

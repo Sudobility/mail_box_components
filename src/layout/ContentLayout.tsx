@@ -1,4 +1,12 @@
-import { default as React, ReactNode } from 'react';
+import { default as React, type CSSProperties, ReactNode } from 'react';
+
+/**
+ * A plain style object (`{ paddingBottom: 24 }`) for the content region. The
+ * same type on React Native, so shared code can pass one to either platform.
+ */
+export type ContentContainerStyle = {
+  [key: string]: string | number | undefined;
+};
 
 export interface ContentLayoutProps {
   /**
@@ -21,6 +29,15 @@ export interface ContentLayoutProps {
   className?: string;
   /** Optional class for the content region. */
   contentClassName?: string;
+  /** Optional inline style of the content region (a plain style object). */
+  contentContainerStyle?: ContentContainerStyle;
+  /**
+   * Pull to refresh on React Native. Accepted for parity and ignored on the
+   * web, which has no pull-to-refresh gesture: the browser reloads instead.
+   */
+  onRefresh?: () => void;
+  /** React Native's refresh indicator state; ignored on the web. */
+  refreshing?: boolean;
 }
 
 /**
@@ -44,11 +61,20 @@ export const ContentLayout: React.FC<ContentLayoutProps> = ({
   footer,
   className = '',
   contentClassName = '',
+  contentContainerStyle,
+  // Accepted for React Native parity; the web has no pull-to-refresh.
+  onRefresh: _onRefresh,
+  refreshing: _refreshing,
 }) => {
   return (
     <div className={`flex min-h-full flex-col ${className}`}>
       <div className='sticky top-0 z-20 flex-shrink-0'>{header}</div>
-      <div className={`flex-1 ${contentClassName}`}>{children}</div>
+      <div
+        className={`flex-1 ${contentClassName}`}
+        style={contentContainerStyle as CSSProperties | undefined}
+      >
+        {children}
+      </div>
       {footer != null && (
         <div className='sticky bottom-0 z-20 flex-shrink-0'>{footer}</div>
       )}

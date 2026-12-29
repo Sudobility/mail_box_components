@@ -14,6 +14,17 @@ export interface InputTrackingData {
 
 /** Props for the Input component, extending native input attributes with optional tracking. */
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  /*
+    Declared here, not only inherited, so @sudobility/ui's contract
+    generator compares them with the React Native Input, which maps each to
+    its native props (keyboard, secure entry, autofill).
+  */
+  /** The input type. On React Native it picks the keyboard and autofill defaults. */
+  type?: React.HTMLInputTypeAttribute;
+  /** Automatic capitalization (React Native maps `off` → `none`, `on` → `sentences`). */
+  autoCapitalize?: 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** The autofill token. */
+  autoComplete?: React.HTMLInputAutoCompleteAttribute;
   /** Optional callback for tracking input interactions */
   onTrack?: (data: InputTrackingData) => void;
   /** Custom label for tracking */

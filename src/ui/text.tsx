@@ -2,6 +2,21 @@ import React from 'react';
 import { textVariants, designTokens } from '@sudobility/design';
 import { cn } from '../lib/utils';
 
+/**
+ * Palette text colours (`text-gray-700`, `dark:text-gray-300`) the design
+ * system's body variants carry when no theme is configured. They are dropped
+ * so the colour is always the semantic one below: a `dark:` palette class
+ * would otherwise outlive the override (tailwind-merge keeps it) and the text
+ * would not follow the app theme.
+ */
+const PALETTE_TEXT =
+  /^(?:dark:)?text-(?:white|black|(?:slate|gray|zinc|neutral|stone)-\d{2,3})$/;
+const withoutPaletteText = (classes: string) =>
+  classes
+    .split(/\s+/)
+    .filter(c => c && !PALETTE_TEXT.test(c))
+    .join(' ');
+
 export interface TextProps {
   /** Text content */
   children: React.ReactNode;
@@ -21,9 +36,34 @@ export interface TextProps {
   truncate?: boolean;
   /** Line clamp (number of lines) */
   lineClamp?: number;
+  /**
+   * Cuts the text off after this many lines with an ellipsis: React
+   * Native's name for `lineClamp` (1 is a single truncated line).
+   */
+  numberOfLines?: number;
+  /**
+   * Whether the reader can select the text (`user-select`). Unset: the
+   * browser's default (selectable); React Native's default is not.
+   */
+  selectable?: boolean;
+  /** The role announced, for text that is a live region or a heading. */
+  role?: TextRole;
+  /** Announces changes to the text to assistive technology. */
+  'aria-live'?: 'off' | 'polite' | 'assertive';
   /** Additional className */
   className?: string;
 }
+
+/** The roles a `Text` can take, on both platforms. */
+export type TextRole =
+  | 'alert'
+  | 'status'
+  | 'heading'
+  | 'log'
+  | 'note'
+  | 'timer'
+  | 'none'
+  | 'presentation';
 
 /**
  * Text Component
@@ -55,6 +95,10 @@ export const Text: React.FC<TextProps> = ({
   transform = 'none',
   truncate = false,
   lineClamp,
+  numberOfLines,
+  selectable,
+  role,
+  'aria-live': ariaLive,
   className,
 }) => {
   // Map size prop to design system body variant.
@@ -73,7 +117,7 @@ export const Text: React.FC<TextProps> = ({
 
   // Get base classes from the design system (includes font-family, size,
   // weight, leading, tracking, and default color)
-  const baseClasses = bodyVariantMap[size]();
+  const baseClasses = withoutPaletteText(bodyVariantMap[size]());
 
   // Weight overrides from design tokens
   const weightClasses: Record<string, string> = {
@@ -84,10 +128,10 @@ export const Text: React.FC<TextProps> = ({
     bold: designTokens.typography.weight.bold,
   };
 
-  // Color overrides — 'default' is already provided by the body variant,
-  // so we only apply an explicit class for the other variants
+  // Colour: semantic tokens only (the body variant's own colour is removed
+  // above), light and dark both from the theme.
   const colorOverrides: Record<string, string> = {
-    default: '',
+    default: 'text-foreground',
     muted: 'text-muted-foreground',
     primary: 'text-primary',
     success: 'text-success',
@@ -102,15 +146,29 @@ export const Text: React.FC<TextProps> = ({
   const transformClasses =
     transform !== 'none' ? designTokens.typography.transform[transform] : '';
 
-  // Line clamp style
-  const lineClampStyle = lineClamp
-    ? {
-        display: '-webkit-box',
-        WebkitLineClamp: lineClamp,
-        WebkitBoxOrient: 'vertical' as const,
-        overflow: 'hidden',
-      }
-    : undefined;
+  // Line clamp style: `numberOfLines` is React Native's name for it. One
+  // line is a plain truncation (nowrap + ellipsis); more use line-clamp.
+  // Inline styles, not arbitrary classes, so they need no Tailwind scan.
+  const clamp = numberOfLines ?? lineClamp;
+  const style: React.CSSProperties = {};
+  if (clamp === 1 && lineClamp === undefined) {
+    Object.assign(style, {
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+    });
+  } else if (clamp) {
+    Object.assign(style, {
+      display: '-webkit-box',
+      WebkitLineClamp: clamp,
+      WebkitBoxOrient: 'vertical',
+      overflow: 'hidden',
+    });
+  }
+  if (selectable !== undefined) {
+    style.userSelect = selectable ? 'text' : 'none';
+    style.WebkitUserSelect = style.userSelect;
+  }
 
   return (
     <Component
@@ -124,7 +182,9 @@ export const Text: React.FC<TextProps> = ({
         lineClamp && 'overflow-hidden',
         className
       )}
-      style={lineClampStyle}
+      style={Object.keys(style).length ? style : undefined}
+      role={role}
+      aria-live={ariaLive}
     >
       {children}
     </Component>

@@ -18,15 +18,22 @@ import { Stack, type StackProps } from './stack';
  * </Row>
  * ```
  */
-export type RowProps = Omit<StackProps, 'direction'>;
-export type ColumnProps = Omit<StackProps, 'direction'>;
+export type RowProps = Omit<StackProps, 'direction' | 'children'> & {
+  /** Optional, and may be `null`/`false` (a conditional child). */
+  children?: React.ReactNode;
+};
+export type ColumnProps = RowProps;
 
-export const Row: React.FC<RowProps> = props => (
-  <Stack {...props} direction='horizontal' />
+export const Row: React.FC<RowProps> = ({ children, ...props }) => (
+  <Stack {...props} direction='horizontal'>
+    {children}
+  </Stack>
 );
 Row.displayName = 'Row';
 
-export const Column: React.FC<ColumnProps> = props => (
-  <Stack {...props} direction='vertical' />
+export const Column: React.FC<ColumnProps> = ({ children, ...props }) => (
+  <Stack {...props} direction='vertical'>
+    {children}
+  </Stack>
 );
 Column.displayName = 'Column';

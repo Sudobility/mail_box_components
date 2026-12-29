@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { PhotoIcon } from '@heroicons/react/24/outline';
 import { cn } from '../lib/utils';
-import { ui } from '@sudobility/design';
 
 export interface ImageProps {
   /** Image source URL */
@@ -132,9 +131,11 @@ export const Image: React.FC<ImageProps> = ({
     <div
       className={cn(
         'relative inline-block overflow-hidden',
-        ui.background.subtle,
+        // Semantic tokens (not design's `ui.*`, whose un-themed fallback is
+        // the gray palette), so the placeholder follows the app theme.
+        'bg-muted',
         roundedClasses[rounded],
-        border && `border ${ui.border.default}`,
+        border && 'border border-border',
         className
       )}
       style={containerStyles}

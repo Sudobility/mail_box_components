@@ -43,6 +43,8 @@ export interface TableProps<T> {
   bordered?: boolean;
   /** Empty state message */
   emptyMessage?: string;
+  /** The table's accessible name, when no visible caption says it. */
+  'aria-label'?: string;
   /** Additional className */
   className?: string;
 }
@@ -82,6 +84,7 @@ export function Table<T extends Record<string, any>>({
   compact = false,
   bordered = false,
   emptyMessage = 'No data available',
+  'aria-label': ariaLabel,
   className,
 }: TableProps<T>) {
   const handleSort = (column: TableColumn<T>) => {
@@ -98,7 +101,7 @@ export function Table<T extends Record<string, any>>({
 
   return (
     <div className={cn(ui.table.wrapper, className)}>
-      <table className={ui.table.base}>
+      <table className={ui.table.base} aria-label={ariaLabel}>
         {/* Header */}
         <thead className={cn(ui.table.thead, 'border-b', ui.border.default)}>
           <tr>

@@ -1,4 +1,4 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '../lib/utils';
@@ -67,6 +67,16 @@ export interface FormModalProps {
   children: React.ReactNode;
 }
 
+/** What can take focus inside the dialog, in document order. */
+const FOCUSABLE = [
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'button:not([disabled])',
+  'a[href]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
 const SIZE_CLASS: Record<NonNullable<FormModalProps['size']>, string> = {
   small: 'sm:max-w-sm',
   medium: 'sm:max-w-md',
@@ -114,6 +124,39 @@ export const FormModal: React.FC<FormModalProps> = ({
   // a consumer that adds its own heading to `children` would render the title
   // twice, and one that does not would leave the dialog with no accessible name.
   const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  // What had focus before the dialog opened, read while rendering the open:
+  // by the time an effect runs, an action's `autoFocus` has already moved it.
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current && typeof document !== 'undefined') {
+    previousFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+  }
+  wasOpen.current = open;
+
+  // Focus moves into the dialog when it opens and back to what had it when
+  // it closes, so a keyboard or screen-reader user starts inside the dialog
+  // and does not land at the top of the page afterwards. A control that took
+  // focus itself (an action's `autoFocus`) keeps it; otherwise the first
+  // focusable control of the content gets it, else the dialog itself.
+  useEffect(() => {
+    if (!open) return;
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.contains(document.activeElement)) {
+      const first = bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE);
+      (first ?? dialog).focus();
+    }
+    return () => {
+      const previous = previousFocus.current;
+      previousFocus.current = null;
+      if (previous && previous.isConnected) previous.focus();
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open || !closeOnEscape) return;
@@ -169,10 +212,13 @@ export const FormModal: React.FC<FormModalProps> = ({
         aria-hidden='true'
       />
       <div
+        ref={dialogRef}
         role='dialog'
         aria-modal='true'
         aria-labelledby={titleId}
+        tabIndex={-1}
         className={cn(
+          'outline-none',
           // Base: flex column so header/footer pin and body scrolls between them.
           'relative z-10 flex w-full flex-col bg-card text-foreground',
           // Phone: full-screen.
@@ -203,7 +249,9 @@ export const FormModal: React.FC<FormModalProps> = ({
         </div>
 
         {/* Scrollable content */}
-        <div className='flex-1 overflow-y-auto px-4 py-4'>{children}</div>
+        <div ref={bodyRef} className='flex-1 overflow-y-auto px-4 py-4'>
+          {children}
+        </div>
 
         {/* Bottom bar: sticky actions */}
         {footerActions.length > 0 && (

@@ -108,6 +108,12 @@ export interface ButtonProps
   href?: string;
   /** With `href`: save the target instead of showing it (`<a download>`). */
   download?: boolean;
+  /**
+   * Whether what this button controls is expanded. Declared (not only
+   * inherited) as React's `Booleanish` written out, so @sudobility/ui's
+   * contract generator compares it with the React Native Button's.
+   */
+  'aria-expanded'?: boolean | 'true' | 'false';
 }
 
 /**

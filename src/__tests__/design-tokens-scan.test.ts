@@ -182,11 +182,6 @@ const ALLOWED: Array<{ file: string; match: RegExp; reason: string }> = [
   // Variants literally named `white`, kept for compatibility: for use over
   // imagery or a dark fill, where the caller asked for white by name.
   {
-    file: 'ui/spinner.tsx',
-    match: /^border(-t)?-white(\/\d+)?$/,
-    reason: "the 'white' variant",
-  },
-  {
     file: 'ui/loading-dots.tsx',
     match: /^bg-white$/,
     reason: "the 'white' variant",

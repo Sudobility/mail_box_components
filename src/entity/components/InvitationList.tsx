@@ -32,6 +32,8 @@ export interface InvitationListProps {
   onAccept?: (token: string) => void;
   /** Decline invitation handler (user mode) */
   onDecline?: (token: string) => void;
+  /** Disables the row actions, e.g. while one is in flight */
+  disabled?: boolean;
   /** Whether data is loading */
   isLoading?: boolean;
   /** Empty state message */
@@ -64,6 +66,7 @@ export function InvitationList({
   onCancel,
   onAccept,
   onDecline,
+  disabled = false,
   isLoading = false,
   emptyMessage = 'No pending invitations',
   className,
@@ -119,6 +122,7 @@ export function InvitationList({
           key={invitation.id}
           invitation={invitation}
           mode={mode}
+          disabled={disabled}
           onCancel={onCancel ? handleCancel : undefined}
           onAccept={onAccept ? handleAccept : undefined}
           onDecline={onDecline ? handleDecline : undefined}
@@ -131,6 +135,7 @@ export function InvitationList({
 interface InvitationRowProps {
   invitation: EntityInvitation;
   mode: 'admin' | 'user';
+  disabled: boolean;
   onCancel?: (invitationId: string) => void;
   onAccept?: (token: string) => void;
   onDecline?: (token: string) => void;
@@ -139,12 +144,14 @@ interface InvitationRowProps {
 function InvitationRow({
   invitation,
   mode,
+  disabled,
   onCancel,
   onAccept,
   onDecline,
 }: InvitationRowProps) {
   const expiresAt = new Date(invitation.expiresAt);
   const isExpired = expiresAt < new Date();
+  const acceptDisabled = disabled || isExpired;
   const daysUntilExpiry = Math.ceil(
     (expiresAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24)
   );
@@ -192,9 +199,11 @@ function InvitationRow({
         <button
           type='button'
           onClick={() => onCancel(invitation.id)}
+          disabled={disabled}
           className={cn(
             'p-1.5 rounded hover:bg-destructive/10 text-muted-foreground',
-            'hover:text-destructive transition-colors'
+            'hover:text-destructive transition-colors',
+            disabled && 'opacity-50 cursor-not-allowed'
           )}
           title='Cancel invitation'
         >
@@ -208,9 +217,11 @@ function InvitationRow({
             <button
               type='button'
               onClick={() => onDecline(invitation.token)}
+              disabled={disabled}
               className={cn(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm',
-                'border hover:bg-muted transition-colors'
+                'border hover:bg-muted transition-colors',
+                disabled && 'opacity-50 cursor-not-allowed'
               )}
             >
               <XMarkIcon className='h-4 w-4' />
@@ -221,12 +232,12 @@ function InvitationRow({
             <button
               type='button'
               onClick={() => onAccept(invitation.token)}
-              disabled={isExpired}
+              disabled={acceptDisabled}
               className={cn(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm',
                 'bg-primary text-primary-foreground',
                 'hover:bg-primary/90 transition-colors',
-                isExpired && 'opacity-50 cursor-not-allowed'
+                acceptDisabled && 'opacity-50 cursor-not-allowed'
               )}
             >
               <CheckIcon className='h-4 w-4' />

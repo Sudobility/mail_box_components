@@ -212,4 +212,42 @@ describe('InvitationList', () => {
       expect(screen.getByText('Expired')).toBeInTheDocument();
     });
   });
+
+  it('disables every action when disabled', () => {
+    const onAccept = vi.fn();
+    const onDecline = vi.fn();
+    const onCancel = vi.fn();
+    const { rerender } = render(
+      <InvitationList
+        invitations={mockInvitations}
+        mode='user'
+        disabled
+        onAccept={onAccept}
+        onDecline={onDecline}
+      />
+    );
+    for (const label of ['Accept', 'Decline']) {
+      for (const el of screen.getAllByText(label)) {
+        const button = el.closest('button') as HTMLButtonElement;
+        expect(button.disabled).toBe(true);
+        fireEvent.click(button);
+      }
+    }
+    expect(onAccept).not.toHaveBeenCalled();
+    expect(onDecline).not.toHaveBeenCalled();
+
+    rerender(
+      <InvitationList
+        invitations={mockInvitations}
+        mode='admin'
+        disabled
+        onCancel={onCancel}
+      />
+    );
+    for (const button of screen.getAllByTitle('Cancel invitation')) {
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(button);
+    }
+    expect(onCancel).not.toHaveBeenCalled();
+  });
 });

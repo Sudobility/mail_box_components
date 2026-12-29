@@ -49,7 +49,11 @@ export {
 } from './MasterDetailLayout';
 
 // Content layout (fixed header/footer + scrollable content)
-export { ContentLayout, type ContentLayoutProps } from './ContentLayout';
+export {
+  ContentLayout,
+  type ContentContainerStyle,
+  type ContentLayoutProps,
+} from './ContentLayout';
 
 // Screen container
 export { ScreenContainer, type ScreenContainerProps } from './ScreenContainer';

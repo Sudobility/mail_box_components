@@ -34,6 +34,14 @@ export interface TextAreaProps {
   size?: 'sm' | 'md' | 'lg';
   /** Additional className */
   className?: string;
+  /** The textarea's id (a `Label`'s `htmlFor` points at it). */
+  id?: string;
+  /** The textarea's accessible name, when no visible label names it. */
+  'aria-label'?: string;
+  /** Automatic capitalization (React Native maps `off` → `none`, `on` → `sentences`). */
+  autoCapitalize?: 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** Spell correction: `'on'` or `'off'`. */
+  autoCorrect?: string;
   /** Additional textarea props */
   textareaProps?: React.TextareaHTMLAttributes<HTMLTextAreaElement>;
   /** Optional callback for tracking textarea interactions */
@@ -83,6 +91,10 @@ export const TextArea: React.FC<TextAreaProps> = ({
   resize = 'vertical',
   size = 'md',
   className,
+  id,
+  'aria-label': ariaLabel,
+  autoCapitalize,
+  autoCorrect,
   textareaProps,
   onTrack,
   trackingLabel,
@@ -138,6 +150,10 @@ export const TextArea: React.FC<TextAreaProps> = ({
   return (
     <div className={cn('w-full', className)}>
       <textarea
+        id={id}
+        aria-label={ariaLabel}
+        autoCapitalize={autoCapitalize}
+        autoCorrect={autoCorrect}
         value={value}
         onChange={handleChange}
         onBlur={handleBlur}

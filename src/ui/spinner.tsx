@@ -2,10 +2,12 @@ import React from 'react';
 import { cn } from '../lib/utils';
 import { variants } from '@sudobility/design';
 
-interface SpinnerProps {
+export interface SpinnerProps {
   size?: 'small' | 'default' | 'large' | 'extraLarge';
+  /** `white`: on a primary surface, so it is that surface's foreground. */
   variant?: 'default' | 'white' | 'success' | 'warning' | 'error';
   className?: string;
+  /** The accessible name announced for the spinner. Default `'Loading'`. */
   ariaLabel?: string;
   loadingText?: string;
 }
@@ -30,7 +32,7 @@ export const Spinner: React.FC<SpinnerProps> = ({
   const getVariantClass = () => {
     const variantMap = {
       default: 'border-muted border-t-primary',
-      white: 'border-white/30 border-t-white',
+      white: 'border-primary-foreground/30 border-t-primary-foreground',
       success: 'border-muted border-t-success',
       warning: 'border-muted border-t-warning',
       error: 'border-muted border-t-destructive',
