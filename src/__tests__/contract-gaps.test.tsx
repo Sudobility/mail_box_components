@@ -154,3 +154,17 @@ describe('Row and Column children', () => {
     expect(container.querySelectorAll('div')).toHaveLength(4);
   });
 });
+
+describe('Text aria-label', () => {
+  it('names a status by its label instead of the visible text', () => {
+    render(
+      <Text role='status' aria-label='Loading balance'>
+        ...
+      </Text>
+    );
+    expect(screen.getByRole('status')).toHaveAttribute(
+      'aria-label',
+      'Loading balance'
+    );
+  });
+});

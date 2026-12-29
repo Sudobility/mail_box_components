@@ -50,6 +50,11 @@ export interface TextProps {
   role?: TextRole;
   /** Announces changes to the text to assistive technology. */
   'aria-live'?: 'off' | 'polite' | 'assertive';
+  /**
+   * The name assistive technology reads instead of the visible text (a
+   * loading placeholder's "..." announced as "Loading balance").
+   */
+  'aria-label'?: string;
   /** Additional className */
   className?: string;
 }
@@ -99,6 +104,7 @@ export const Text: React.FC<TextProps> = ({
   selectable,
   role,
   'aria-live': ariaLive,
+  'aria-label': ariaLabel,
   className,
 }) => {
   // Map size prop to design system body variant.
@@ -185,6 +191,7 @@ export const Text: React.FC<TextProps> = ({
       style={Object.keys(style).length ? style : undefined}
       role={role}
       aria-live={ariaLive}
+      aria-label={ariaLabel}
     >
       {children}
     </Component>

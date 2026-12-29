@@ -42,6 +42,7 @@ export {
   MegaphoneIcon,
   EyeSlashIcon,
   PaperClipIcon,
+  CurrencyDollarIcon,
 } from '@heroicons/react/24/outline';
 
 // Solid versions of commonly used icons
@@ -50,6 +51,7 @@ export {
   CheckIcon as CheckIconSolid,
   CheckCircleIcon as CheckCircleIconSolid,
   ExclamationTriangleIcon as ExclamationTriangleIconSolid,
+  CurrencyDollarIcon as CurrencyDollarIconSolid,
 } from '@heroicons/react/24/solid';
 
 // Re-export for backward compatibility
