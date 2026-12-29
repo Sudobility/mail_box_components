@@ -100,6 +100,14 @@ export interface ButtonProps
   trackingLabel?: string;
   /** Component name for tracking context */
   componentName?: string;
+  /**
+   * Makes the button a link: renders an `<a href>` with the button's look,
+   * so it can be opened in a new tab or have its address copied. The React
+   * Native `Button` opens the URL on press. Ignored with `asChild`.
+   */
+  href?: string;
+  /** With `href`: save the target instead of showing it (`<a download>`). */
+  download?: boolean;
 }
 
 /**
@@ -129,6 +137,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       componentName,
       onClick,
       children,
+      href,
+      download,
       ...props
     },
     ref
@@ -216,17 +226,34 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       onClick?.(event);
     };
 
+    const classes = cn(
+      buttonVariants({ size, animation }), // Base styles and layout
+      designSystemClass, // Design system variant styles
+      className // Custom overrides
+    );
+
+    if (href !== undefined && !asChild) {
+      // A disabled link has no href (so it cannot be followed) and says so.
+      const { disabled, type: _type, ...anchorProps } = props;
+      return (
+        <a
+          className={cn(classes, disabled && 'pointer-events-none opacity-50')}
+          ref={ref as unknown as React.Ref<HTMLAnchorElement>}
+          href={disabled ? undefined : href}
+          download={download ? '' : undefined}
+          aria-disabled={disabled || undefined}
+          onClick={
+            handleClick as unknown as React.MouseEventHandler<HTMLAnchorElement>
+          }
+          {...(anchorProps as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        >
+          {children}
+        </a>
+      );
+    }
+
     return (
-      <Comp
-        className={cn(
-          buttonVariants({ size, animation }), // Base styles and layout
-          designSystemClass, // Design system variant styles
-          className // Custom overrides
-        )}
-        ref={ref}
-        onClick={handleClick}
-        {...props}
-      >
+      <Comp className={classes} ref={ref} onClick={handleClick} {...props}>
         {children}
       </Comp>
     );

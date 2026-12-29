@@ -10,6 +10,8 @@ export * from '../../ui/flex';
 export * from '../../ui/container';
 export * from '../../ui/grid';
 export * from '../../ui/stack';
+export * from '../../ui/row-column';
+export * from '../../ui/pressable';
 export * from '../../ui/center';
 export * from '../../ui/spacer';
 export * from './section';

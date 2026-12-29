@@ -9,6 +9,14 @@
 
 // === CORE UTILITIES ===
 export { cn } from './lib/utils';
+export {
+  canCopyText,
+  canShare,
+  copyText,
+  openUrl,
+  shareContent,
+} from './lib/platform-services';
+export type { OpenUrlOptions, ShareContent } from './lib/platform-services';
 
 // === PRIMITIVES ===
 export * from './primitives';
