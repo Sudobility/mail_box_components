@@ -15,3 +15,4 @@ export * from './wallet-selection';
 export * from './wallet-dropdown-menu';
 export * from './wallet-connect-screen';
 export * from './wallet-verify-screen';
+export * from './wallet-environment';

@@ -1,4 +1,4 @@
-import React, { useRef, KeyboardEvent } from 'react';
+import React, { useContext, useId, useRef, KeyboardEvent } from 'react';
 import { cn } from '../../lib/utils';
 import { colors, textVariants } from '@sudobility/design';
 
@@ -20,10 +20,21 @@ export interface RadioGroupProps {
   value: string;
   /** Callback when selection changes */
   onChange: (value: string) => void;
-  /** Array of options */
-  options: RadioOption[];
+  /**
+   * Array of options, drawn as a list of radio rows. Leave it out and pass
+   * `Radio` children instead for options with content of their own (tiles
+   * with an image, cards).
+   */
+  options?: RadioOption[];
+  /**
+   * `Radio` elements: the compound form. The group is then a `<fieldset>`
+   * whose `<legend>` is `label`, and `className` lays the radios out.
+   */
+  children?: React.ReactNode;
   /** Group label */
   label?: string;
+  /** Keeps `label` for assistive technology only (compound form). */
+  hideLabel?: boolean;
   /** Layout orientation */
   orientation?: 'vertical' | 'horizontal';
   /** Disabled state for entire group */
@@ -76,12 +87,95 @@ export interface RadioGroupProps {
  * />
  * ```
  */
+interface RadioGroupContextValue {
+  name: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+}
+
+const RadioGroupContext = React.createContext<RadioGroupContextValue | null>(
+  null
+);
+
+export interface RadioProps {
+  /** The value the group takes when this radio is chosen. */
+  value: string;
+  /** What the radio shows: any content (an image, a caption). */
+  children?: React.ReactNode;
+  /** The accessible name, when the children do not say it. */
+  label?: string;
+  disabled?: boolean;
+  /** Classes of the radio's box (the `<label>` around the content). */
+  className?: string;
+  /** For tests: rendered as `data-testid`, as React Native's `testID`. */
+  testID?: string;
+}
+
+/**
+ * Radio: one option of a compound `RadioGroup`.
+ *
+ * A native radio input (visually hidden) inside the `<label>` that draws the
+ * option, so a click anywhere on it chooses it, the arrow keys move through
+ * the group and a screen reader announces "radio, 2 of 5, checked". The
+ * label takes an outline while its input has keyboard focus. The React
+ * Native twin is a pressable with the `radio` role and the checked state.
+ *
+ * @example
+ * ```tsx
+ * <RadioGroup label="Hairstyle" hideLabel value={id} onChange={setId}>
+ *   <Radio value="bob" label="Bob"><img … /></Radio>
+ *   <Radio value="afro" label="Afro"><img … /></Radio>
+ * </RadioGroup>
+ * ```
+ */
+export const Radio: React.FC<RadioProps> = ({
+  value,
+  children,
+  label,
+  disabled = false,
+  className,
+  testID,
+}) => {
+  const group = useContext(RadioGroupContext);
+  if (!group) {
+    throw new Error('Radio must be rendered inside a RadioGroup');
+  }
+  const isDisabled = group.disabled || disabled;
+  return (
+    <label
+      data-testid={testID}
+      data-state={group.value === value ? 'checked' : 'unchecked'}
+      className={cn(
+        'relative cursor-pointer',
+        'focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring',
+        isDisabled && 'cursor-not-allowed opacity-50',
+        className
+      )}
+    >
+      <input
+        type='radio'
+        className='sr-only'
+        name={group.name}
+        value={value}
+        aria-label={label}
+        checked={group.value === value}
+        disabled={isDisabled}
+        onChange={() => group.onChange(value)}
+      />
+      {children}
+    </label>
+  );
+};
+
 export const RadioGroup: React.FC<RadioGroupProps> = ({
-  name = 'radio-group',
+  name,
   value,
   onChange,
   options,
+  children,
   label,
+  hideLabel = false,
   orientation = 'vertical',
   disabled = false,
   error = false,
@@ -92,6 +186,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
   className,
 }) => {
   const groupRef = useRef<HTMLDivElement>(null);
+  const generatedName = useId();
 
   // Size configurations
   const sizeClasses = {
@@ -119,6 +214,48 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
       onChange(optionValue);
     }
   };
+
+  // The compound form: native radios in a fieldset. The browser moves
+  // through same-named radios with the arrow keys and checks the one it
+  // lands on, which arrives here as that radio's change.
+  if (options === undefined) {
+    return (
+      <RadioGroupContext.Provider
+        value={{
+          name: name ?? generatedName,
+          value,
+          onChange: next => {
+            if (!disabled) onChange(next);
+          },
+          disabled,
+        }}
+      >
+        <fieldset
+          disabled={disabled}
+          aria-required={required || undefined}
+          aria-invalid={error || undefined}
+          className={cn('m-0 min-w-0 border-0 p-0', className)}
+        >
+          {label && (
+            <legend
+              className={
+                hideLabel ? 'sr-only' : cn('mb-2', textVariants.label.default())
+              }
+            >
+              {label}
+              {required && <span className='text-destructive ml-1'>*</span>}
+            </legend>
+          )}
+          {children}
+          {errorMessage && (
+            <p className={cn('mt-1', textVariants.label.error())}>
+              {errorMessage}
+            </p>
+          )}
+        </fieldset>
+      </RadioGroupContext.Provider>
+    );
+  }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>, index: number) => {
     const enabledOptions = options.filter(opt => !opt.disabled && !disabled);
@@ -173,7 +310,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
             >
               <input
                 type='radio'
-                name={name}
+                name={name ?? 'radio-group'}
                 value={option.value}
                 checked={isChecked}
                 onChange={() => handleChange(option.value, !!option.disabled)}

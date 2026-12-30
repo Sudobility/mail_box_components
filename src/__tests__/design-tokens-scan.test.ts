@@ -179,6 +179,7 @@ const ALLOWED: Array<{ file: string; match: RegExp; reason: string }> = [
   },
   { file: 'ui/sheet-selector.tsx', match: /^bg-black\/50$/, reason: 'scrim' },
   { file: 'ui/form-modal.tsx', match: /^bg-black\/50$/, reason: 'scrim' },
+  { file: 'ui/action-menu.tsx', match: /^bg-black\/50$/, reason: 'scrim' },
   // Variants literally named `white`, kept for compatibility: for use over
   // imagery or a dark fill, where the caller asked for white by name.
   {

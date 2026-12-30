@@ -18,7 +18,7 @@
         "@radix-ui/react-switch": "~1.4.1",
         "@radix-ui/react-tabs": "~1.2.1",
         "@revenuecat/purchases-js": "^1.0.0",
-        "@sudobility/design": "^1.1.73",
+        "@sudobility/design": "^1.1.74",
         "@sudobility/di": "^1.5.92",
         "@sudobility/types": "^1.11.3",
         "@testing-library/dom": "~10.4.2",
@@ -74,7 +74,7 @@
         "@radix-ui/react-switch": ">=1.0.0",
         "@radix-ui/react-tabs": ">=1.0.0",
         "@revenuecat/purchases-js": "^1.0.0",
-        "@sudobility/design": "^1.1.73",
+        "@sudobility/design": "^1.1.74",
         "@sudobility/di": "^1.5.92",
         "@sudobility/types": "^1.11.3",
         "class-variance-authority": ">=0.7.0",
@@ -492,7 +492,7 @@
 
     "@standard-schema/utils": ["@standard-schema/utils@0.3.0", "", {}, "sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g=="],
 
-    "@sudobility/design": ["@sudobility/design@1.1.73", "https://npm.pkg.github.com/download/@sudobility/design/1.1.73/1680b1942acb301a98635fe2c6835f629c0a0368", { "peerDependencies": { "clsx": ">=2.0.0", "tailwind-merge": ">=2.0.0" } }, "sha512-G2dQyudfYZMO1lflCVR1jQWypU3fl6DygtO67oIgtcz++6jEZW29gzCV5ScZIZ963uKGn82EOh9LIAb5TMHvgw=="],
+    "@sudobility/design": ["@sudobility/design@1.1.74", "https://npm.pkg.github.com/download/@sudobility/design/1.1.74/d88d4cacd7f5edfbcc8b1cb7f36d2ca0507bb8a3", { "peerDependencies": { "clsx": ">=2.0.0", "tailwind-merge": ">=2.0.0" } }, "sha512-U+xV4mPJ09bm+PI7b89Aqamo1GcTRaPf2ieEKNRujlzuCgelvtlB09w1e0ryRL16+3VDymINtoqkND+KYB3xzA=="],
 
     "@sudobility/di": ["@sudobility/di@1.5.92", "https://npm.pkg.github.com/download/@sudobility/di/1.5.92/1823a97dff47af21df45b7d1a89c22894605ba49", { "peerDependencies": { "@notifee/react-native": ">=7.0.0", "@react-native-async-storage/async-storage": ">=1.19.0", "@react-native-community/netinfo": ">=9.0.0", "@react-native-firebase/analytics": ">=18.0.0", "@react-native-firebase/app": ">=18.0.0", "@react-native-firebase/messaging": ">=18.0.0", "@sudobility/types": "^1.11.3", "firebase": ">=11.0.0", "react": ">=18.0.0", "react-native": ">=0.70.0" } }, "sha512-k/vW6Ih1ZXfy7hTk2o1SDl7B5uM/AK9ITrDwpazc9ioV5VK62zfUwXUCSUuYnSUTHUlv73lcrBzEe2vn5KIwSw=="],
 

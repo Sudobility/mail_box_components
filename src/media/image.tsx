@@ -15,6 +15,11 @@ export interface ImageProps {
   height?: string | number;
   /** Object fit */
   objectFit?: 'contain' | 'cover' | 'fill' | 'none' | 'scale-down';
+  /**
+   * Which part of the image stays in view when `objectFit` crops it
+   * (`'top'` keeps a portrait's head). Default `'center'`.
+   */
+  objectPosition?: 'center' | 'top' | 'bottom' | 'left' | 'right';
   /** Lazy loading */
   loading?: 'lazy' | 'eager';
   /** Show loading state */
@@ -29,6 +34,15 @@ export interface ImageProps {
   onLoad?: () => void;
   /** Callback when image errors */
   onError?: () => void;
+  /** For tests: `data-testid` on the image's box, as React Native's `testID`. */
+  testID?: string;
+  /** The browser's own tooltip. React Native ignores it. */
+  title?: string;
+  /**
+   * React Native (Android): the fade-in when the picture has loaded, in
+   * milliseconds; 0 shows it at once. The web never fades and ignores it.
+   */
+  fadeDuration?: number;
 }
 
 /**
@@ -66,6 +80,7 @@ export const Image: React.FC<ImageProps> = ({
   width,
   height,
   objectFit = 'cover',
+  objectPosition = 'center',
   loading = 'lazy',
   showLoader = true,
   rounded = 'none',
@@ -73,6 +88,8 @@ export const Image: React.FC<ImageProps> = ({
   className,
   onLoad,
   onError,
+  testID,
+  title,
 }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -122,6 +139,15 @@ export const Image: React.FC<ImageProps> = ({
     'scale-down': 'object-scale-down',
   };
 
+  // Object position classes
+  const objectPositionClasses = {
+    center: 'object-center',
+    top: 'object-top',
+    bottom: 'object-bottom',
+    left: 'object-left',
+    right: 'object-right',
+  };
+
   const containerStyles: React.CSSProperties = {
     width: typeof width === 'number' ? `${width}px` : width,
     height: typeof height === 'number' ? `${height}px` : height,
@@ -139,6 +165,8 @@ export const Image: React.FC<ImageProps> = ({
         className
       )}
       style={containerStyles}
+      data-testid={testID}
+      title={title}
     >
       {/* Loading state */}
       {showLoader && isLoading && (
@@ -167,6 +195,8 @@ export const Image: React.FC<ImageProps> = ({
           className={cn(
             'w-full h-full',
             objectFitClasses[objectFit],
+            objectPosition !== 'center' &&
+              objectPositionClasses[objectPosition],
             isLoading && showLoader && 'opacity-0'
           )}
         />

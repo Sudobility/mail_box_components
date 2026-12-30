@@ -21,6 +21,13 @@ export type LevelSliderProps = {
   /** Fired once on release, for work too expensive to do per frame. */
   onSlidingComplete?: (value: number) => void;
   className?: string;
+  /** The input's id (a `Label`'s `htmlFor` points at it). */
+  id?: string;
+  /**
+   * The value in words, announced instead of the number ("Close likeness",
+   * "40%"). React Native: the accessibility value's text.
+   */
+  'aria-valuetext'?: string;
 };
 
 const THUMB = [
@@ -46,6 +53,8 @@ function BaseSlider({
   onChange,
   onSlidingComplete,
   className,
+  id,
+  'aria-valuetext': valueText,
   filled,
 }: LevelSliderProps & { filled: boolean }) {
   const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
@@ -61,7 +70,9 @@ function BaseSlider({
       ) : null}
       <input
         type='range'
+        id={id}
         aria-label={label}
+        aria-valuetext={valueText}
         value={value}
         min={min}
         max={max}

@@ -117,6 +117,8 @@ export * from './split-pane';
 export * from './stack';
 export * from './row-column';
 export * from './pressable';
+export * from './swipe-actions';
+export * from './action-menu';
 export * from './switch';
 export * from './table';
 export * from './tabs';

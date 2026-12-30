@@ -7,6 +7,15 @@ import {
 } from '@heroicons/react/20/solid';
 import { cn } from '../lib/utils';
 import { variants } from '@sudobility/design';
+import { dataAttributes, type DataAttributes } from '../lib/element-props';
+
+/** What the trigger and the items take besides Radix's own props. */
+interface SelectPartExtras {
+  /** For tests: rendered as `data-testid`, as React Native's `testID`. */
+  testID?: string;
+  /** `data-*` attributes. React Native ignores them. */
+  data?: DataAttributes;
+}
 
 /** Tracking event data for select interactions */
 export interface SelectTrackingData {
@@ -61,10 +70,16 @@ const SelectValue = SelectPrimitive.Value;
 
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> &
+    SelectPartExtras & {
+      /** Marks the choice as invalid for assistive technology. */
+      'aria-invalid'?: boolean;
+    }
+>(({ className, children, testID, data, ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
+    data-testid={testID}
+    {...dataAttributes(data)}
     className={cn(
       'flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 ring-offset-background transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
       className
@@ -135,7 +150,17 @@ export function chooseMenuSide(
 
 const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
+  Omit<
+    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>,
+    'onCloseAutoFocus'
+  > & {
+    /**
+     * Called when the menu closes, before keyboard focus goes back to the
+     * trigger: `event.preventDefault()` leaves focus where the handler put
+     * it. React Native moves no focus and never calls it.
+     */
+    onCloseAutoFocus?: (event: { preventDefault(): void }) => void;
+  }
 >(({ className, children, position = 'popper', side, ...props }, ref) => {
   const [autoSide, setAutoSide] = React.useState<'top' | 'bottom'>('bottom');
 
@@ -229,10 +254,12 @@ SelectLabel.displayName = SelectPrimitive.Label.displayName;
 
 const SelectItem = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item> & SelectPartExtras
+>(({ className, children, testID, data, ...props }, ref) => (
   <SelectPrimitive.Item
     ref={ref}
+    data-testid={testID}
+    {...dataAttributes(data)}
     className={cn(
       variants.overlays.dropdown.item(),
       'relative select-none justify-between pr-8 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',

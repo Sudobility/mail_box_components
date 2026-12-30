@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckIcon, MinusIcon } from '@heroicons/react/24/solid';
 import { cn } from '../lib/utils';
 import { colors, textVariants } from '@sudobility/design';
+import { dataAttributes, type DataAttributes } from '../lib/element-props';
 
 /** Tracking event data for checkbox interactions */
 export interface CheckboxTrackingData {
@@ -56,6 +57,24 @@ export interface CheckboxProps {
   trackingLabel?: string;
   /** Component name for tracking context */
   componentName?: string;
+  /** The accessible name, when there is no visible `label`. */
+  'aria-label'?: string;
+  /** The browser's own tooltip. React Native ignores it. */
+  title?: string;
+  /** For tests: `data-testid` on the input, as React Native's `testID`. */
+  testID?: string;
+  /** `data-*` attributes on the input. React Native ignores them. */
+  data?: DataAttributes;
+  /**
+   * Renders the browser's own check box: a visible `<input
+   * type="checkbox">` carrying the test id, `aria-label` and `title` (a
+   * browser test can `check()` it), in a `<label>` row with the `label`
+   * text when there is one; `className` is on that row, or on the input
+   * itself without a `label`. `description`, `size`, `variant`, `icon` and
+   * `errorMessage` are not drawn. React Native has one check box and
+   * ignores the prop.
+   */
+  native?: boolean;
 }
 
 /**
@@ -102,6 +121,11 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   onTrack,
   trackingLabel,
   componentName,
+  'aria-label': ariaLabel,
+  title,
+  testID,
+  data,
+  native = false,
 }) => {
   // Support both controlled and uncontrolled modes
   const [uncontrolledChecked, setUncontrolledChecked] =
@@ -222,9 +246,47 @@ export const Checkbox: React.FC<CheckboxProps> = ({
 
   const config = sizeClasses[size];
 
+  if (native) {
+    const box = (
+      <input
+        type='checkbox'
+        data-testid={testID}
+        {...dataAttributes(data)}
+        aria-label={ariaLabel}
+        aria-invalid={error || undefined}
+        title={title}
+        id={id}
+        name={name}
+        value={value}
+        required={required}
+        disabled={disabled}
+        className={cn('accent-primary', label === undefined && className)}
+        {...(isControlled ? { checked } : { defaultChecked })}
+        onChange={handleChange}
+        ref={element => {
+          if (element) element.indeterminate = indeterminate;
+        }}
+      />
+    );
+    if (label === undefined) return box;
+    return (
+      <label
+        className={cn(
+          'flex flex-row items-center gap-2 text-sm text-foreground',
+          disabled && 'opacity-50',
+          className
+        )}
+      >
+        {box}
+        {label}
+      </label>
+    );
+  }
+
   return (
     <div className={cn('inline-flex flex-col', className)}>
       <label
+        title={title}
         className={cn(
           'inline-flex items-start gap-2 cursor-pointer',
           disabled && 'opacity-50 cursor-not-allowed'
@@ -232,6 +294,9 @@ export const Checkbox: React.FC<CheckboxProps> = ({
       >
         <div className='relative flex items-center'>
           <input
+            aria-label={ariaLabel}
+            data-testid={testID}
+            {...dataAttributes(data)}
             type='checkbox'
             {...(isControlled ? { checked } : { defaultChecked })}
             onChange={handleChange}

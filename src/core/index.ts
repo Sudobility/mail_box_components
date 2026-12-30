@@ -6,6 +6,7 @@
 export { RouterBreadcrumb, Breadcrumb } from './Breadcrumb';
 export { BreadcrumbSection } from './BreadcrumbSection';
 export { CodeBlock } from './CodeBlock';
+export type { CodeBlockProps } from './CodeBlock';
 export {
   CollapsibleDocumentationTopic,
   type CollapsibleDocumentationTopicProps,

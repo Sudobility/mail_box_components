@@ -10,6 +10,20 @@ export interface SpinnerProps {
   /** The accessible name announced for the spinner. Default `'Loading'`. */
   ariaLabel?: string;
   loadingText?: string;
+  /**
+   * `'ink'`: the ring is drawn in the text colour around it (`currentColor`;
+   * React Native: `color`), not in a variant's. For a spinner that takes a
+   * glyph's place in a button.
+   */
+  tone?: 'variant' | 'ink';
+  /** With `tone='ink'` on React Native: the ink, as a colour value. */
+  color?: string;
+  /** The ring's box, in CSS pixels / points, instead of `size`'s. */
+  pixelSize?: number;
+  /** Not announced (the control around it says it is busy). */
+  'aria-hidden'?: boolean;
+  /** For tests: rendered as `data-testid`, as React Native's `testID`. */
+  testID?: string;
 }
 
 export const Spinner: React.FC<SpinnerProps> = ({
@@ -18,6 +32,11 @@ export const Spinner: React.FC<SpinnerProps> = ({
   className,
   ariaLabel = 'Loading',
   loadingText = 'Loading...',
+  tone = 'variant',
+  color: _color,
+  pixelSize,
+  'aria-hidden': ariaHidden,
+  testID,
 }) => {
   const getSizeClass = () => {
     const sizeMap = {
@@ -40,18 +59,46 @@ export const Spinner: React.FC<SpinnerProps> = ({
     return variantMap[variant];
   };
 
+  // The design system's spinner classes state a ring colour for light and
+  // for dark (`border-gray-200 dark:border-gray-700 …`). An ink ring takes
+  // none of them: `currentColor` in both schemes.
+  const withoutRingColour = (classes: string) =>
+    classes
+      .split(/\s+/)
+      .filter(
+        name =>
+          !/^(dark:)?border-(t-|r-|b-|l-)?[a-z]+(-\d+)?(\/\d+)?$/.test(name)
+      )
+      .join(' ');
+
   return (
     <div
-      className={cn(
-        variants.loading.spinner.default(),
-        getSizeClass(),
-        getVariantClass(),
-        className
-      )}
-      role='status'
-      aria-label={ariaLabel}
+      className={
+        tone === 'ink'
+          ? cn(
+              withoutRingColour(variants.loading.spinner.default()),
+              withoutRingColour(getSizeClass()),
+              'border-current border-t-transparent',
+              className
+            )
+          : cn(
+              variants.loading.spinner.default(),
+              getSizeClass(),
+              getVariantClass(),
+              className
+            )
+      }
+      style={
+        pixelSize !== undefined
+          ? { width: pixelSize, height: pixelSize }
+          : undefined
+      }
+      data-testid={testID}
+      role={ariaHidden ? undefined : 'status'}
+      aria-label={ariaHidden ? undefined : ariaLabel}
+      aria-hidden={ariaHidden || undefined}
     >
-      <span className='sr-only'>{loadingText}</span>
+      {ariaHidden ? null : <span className='sr-only'>{loadingText}</span>}
     </div>
   );
 };

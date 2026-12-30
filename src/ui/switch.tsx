@@ -22,6 +22,8 @@ export interface SwitchProps extends React.ComponentPropsWithoutRef<
   trackingLabel?: string;
   /** Component name for tracking context */
   componentName?: string;
+  /** For tests: rendered as `data-testid`, as React Native's `testID`. */
+  testID?: string;
 }
 
 const Switch = React.forwardRef<React.ElementRef<typeof Root>, SwitchProps>(
@@ -29,6 +31,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof Root>, SwitchProps>(
     {
       className,
       onTrack,
+      testID,
       trackingLabel,
       componentName,
       onCheckedChange,
@@ -49,6 +52,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof Root>, SwitchProps>(
 
     return (
       <Root
+        data-testid={testID}
         className={cn(
           'peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
           colors.component.button.primary.focus,

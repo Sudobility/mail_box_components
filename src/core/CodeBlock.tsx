@@ -4,14 +4,39 @@ import { useTranslation } from 'react-i18next';
 import { useCodeLoader } from '../hooks/useCodeLoader';
 import { ui, designTokens } from '@sudobility/design';
 
-interface CodeBlockProps {
+export interface CodeBlockProps {
+  /** Web only: loads the code from `/code/<filename>`. */
   filename?: string;
+  /** The text shown, as written (white space kept). */
   code?: string;
+  /** Names the language (a `language-<name>` class on the web). */
   language?: string;
+  /** Header text. Default: the file name, else `<language> code`. */
   title?: string;
   className?: string;
+  /** Show the copy button in the header. Default true. */
   showCopy?: boolean;
+  /** Show the header (title and copy button). Default true. */
   showHeader?: boolean;
+  /**
+   * The copy button's tooltip and accessible name. Default: the
+   * `codeBlock.copyCode` translation (`'Copy code'`).
+   */
+  copyLabel?: string;
+  /** Called after the code was copied. */
+  onCopy?: () => void;
+  /** The copy button's icon. Default: a clipboard. */
+  copyIcon?: React.ReactNode;
+  /** The icon shown for two seconds after copying. Default: a check mark. */
+  copiedIcon?: React.ReactNode;
+  /**
+   * What is shown when there is no code. Default: the `codeBlock.noCode`
+   * translation (`'No code to display'`) in a muted box. An empty string
+   * draws the block as usual, with nothing in it.
+   */
+  emptyText?: string;
+  /** For tests: rendered as `data-testid`, as React Native's `testID`. */
+  testID?: string;
 }
 
 /**
@@ -35,6 +60,12 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
   className = '',
   showCopy = true,
   showHeader = true,
+  copyLabel,
+  onCopy,
+  copyIcon,
+  copiedIcon,
+  emptyText,
+  testID,
 }) => {
   const { t } = useTranslation('codeBlock');
   const { code: loadedCode, loading, error } = useCodeLoader(filename || '');
@@ -98,6 +129,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
         await navigator.clipboard.writeText(code);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
+        onCopy?.();
       } catch {
         // Copy failed
       }
@@ -129,18 +161,19 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
   }
 
   // No code to display
-  if (!code) {
+  if (!code && emptyText !== '') {
     return (
       <div
         className={`bg-muted text-muted-foreground ${designTokens.radius.lg} p-4 font-mono text-sm ${className}`}
       >
-        {t('noCode', 'No code to display')}
+        {emptyText ?? t('noCode', 'No code to display')}
       </div>
     );
   }
 
   return (
     <div
+      data-testid={testID}
       className={`bg-muted ${designTokens.radius.lg} border border-border ${designTokens.shadow.lg} ${className}`}
     >
       {/* Header with filename/title and copy button */}
@@ -153,20 +186,31 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
             <button
               onClick={handleCopy}
               className={`p-2 text-muted-foreground hover:text-foreground hover:bg-accent ${designTokens.radius.lg} ${ui.transition.all} group`}
-              title={t('copyCode', 'Copy code')}
+              type='button'
+              title={copyLabel ?? t('copyCode', 'Copy code')}
+              aria-label={copyLabel ?? t('copyCode', 'Copy code')}
+              data-testid={testID ? `${testID}-copy` : undefined}
             >
-              {copied ? (
-                <CheckIcon className='h-4 w-4 text-success' />
-              ) : (
-                <ClipboardDocumentIcon className='h-4 w-4 group-hover:scale-110 transition-transform' />
-              )}
+              {copied
+                ? (copiedIcon ?? <CheckIcon className='h-4 w-4 text-success' />)
+                : (copyIcon ?? (
+                    <ClipboardDocumentIcon className='h-4 w-4 group-hover:scale-110 transition-transform' />
+                  ))}
             </button>
           )}
         </div>
       )}
 
       {/* Code content */}
-      <div className='p-4 overflow-x-auto text-left'>
+      <div
+        className='p-4 overflow-x-auto text-left'
+        // A thin scrollbar in the theme's colours, without a plugin.
+        style={{
+          scrollbarWidth: 'thin',
+          scrollbarColor:
+            'hsl(var(--border, 0 0% 80%)) hsl(var(--muted, 0 0% 96%))',
+        }}
+      >
         <pre className={`text-sm language-${language}`}>
           <code className='text-foreground'>{code}</code>
         </pre>

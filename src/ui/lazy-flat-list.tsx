@@ -1,6 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { cn } from '../lib/utils';
 
+/**
+ * The paddings and spacing of a list's content, as numbers of CSS pixels
+ * (React Native: points). The subset of a React Native `ViewStyle` a list's
+ * `contentContainerStyle` is used for, so shared code writes one object.
+ */
+export interface LazyListContentStyle {
+  padding?: number;
+  paddingTop?: number;
+  paddingBottom?: number;
+  paddingLeft?: number;
+  paddingRight?: number;
+  paddingHorizontal?: number;
+  paddingVertical?: number;
+  gap?: number;
+  flexGrow?: number;
+  /** Where the content sits along the scroll axis (a centred empty state). */
+  justifyContent?: 'flex-start' | 'center' | 'flex-end';
+}
+
 export interface LazyFlatListProps<T> {
   /** The full list of items. All slots are laid out; only near-viewport slots mount their content. */
   items: T[];
@@ -30,6 +49,54 @@ export interface LazyFlatListProps<T> {
   footer?: React.ReactNode;
   /** Called once the final item nears the viewport — a hook for cursor pagination. */
   onEndReached?: () => void;
+  /** Rendered above the list, also when it is empty (an error, a filter bar). */
+  header?: React.ReactNode;
+  /**
+   * The items as a grid of this many equal columns. Left out, the layout is
+   * the caller's (`className`), as before.
+   */
+  numColumns?: number;
+  /** With `numColumns`: the space between columns and between rows, in px. */
+  gap?: number;
+  /**
+   * Paddings (and `gap`, `flexGrow`) of the list's container, as on React
+   * Native, where a host passes its safe-area insets this way.
+   */
+  contentContainerStyle?: LazyListContentStyle;
+  /**
+   * React Native: pull to refresh. A page in a browser is refreshed by the
+   * browser, so the web accepts both props and ignores them.
+   */
+  onRefresh?: () => void;
+  refreshing?: boolean;
+}
+
+const px = (value: number | undefined) =>
+  value === undefined ? undefined : `${value}px`;
+
+/** A React Native content style as CSS. */
+function contentCss(
+  style: LazyListContentStyle | undefined
+): React.CSSProperties | undefined {
+  if (!style) return undefined;
+  const css: React.CSSProperties = {};
+  if (style.padding !== undefined) css.padding = px(style.padding);
+  const top = style.paddingTop ?? style.paddingVertical;
+  const bottom = style.paddingBottom ?? style.paddingVertical;
+  const left = style.paddingLeft ?? style.paddingHorizontal;
+  const right = style.paddingRight ?? style.paddingHorizontal;
+  if (top !== undefined) css.paddingTop = px(top);
+  if (bottom !== undefined) css.paddingBottom = px(bottom);
+  if (left !== undefined) css.paddingLeft = px(left);
+  if (right !== undefined) css.paddingRight = px(right);
+  if (style.gap !== undefined) css.gap = px(style.gap);
+  if (style.flexGrow !== undefined) css.flexGrow = style.flexGrow;
+  if (style.justifyContent !== undefined) {
+    css.display = 'flex';
+    css.flexDirection = 'column';
+    css.justifyContent = style.justifyContent;
+  }
+  return css;
 }
 
 /**
@@ -69,40 +136,68 @@ export function LazyFlatList<T>({
   empty,
   footer,
   onEndReached,
+  header,
+  numColumns,
+  gap,
+  contentContainerStyle,
 }: LazyFlatListProps<T>) {
+  const content = contentCss(contentContainerStyle);
+
   if (items.length === 0 && empty !== undefined) {
-    return <>{empty}</>;
+    // With nothing around it the empty state is returned bare, as before.
+    if (header === undefined && content === undefined) return <>{empty}</>;
+    return (
+      <>
+        {header}
+        <div style={content}>{empty}</div>
+      </>
+    );
   }
 
+  // As a style, not a class: a `grid-cols-N` class built here would exist
+  // only in an app whose Tailwind build happens to generate it.
+  const grid: React.CSSProperties | undefined =
+    numColumns && numColumns > 1
+      ? {
+          display: 'grid',
+          gridTemplateColumns: `repeat(${numColumns}, minmax(0, 1fr))`,
+          ...(gap !== undefined ? { gap: px(gap) } : {}),
+        }
+      : undefined;
+  const style = grid || content ? { ...content, ...grid } : undefined;
+
   return (
-    <div className={className}>
-      {items.map((item, index) => {
-        const key = keyExtractor(item, index);
-        return (
-          <LazyItem
-            key={key}
-            rootMargin={rootMargin}
-            className={cn(reserveClassName, itemClassName)}
-            minHeight={reserveClassName ? undefined : estimatedItemHeight}
-            placeholder={
-              renderPlaceholder ? (
-                renderPlaceholder(item, index)
-              ) : (
-                <div className='h-full w-full animate-pulse rounded-lg bg-muted' />
-              )
-            }
-            onReveal={
-              onEndReached && index === items.length - 1
-                ? onEndReached
-                : undefined
-            }
-          >
-            {renderItem(item, index)}
-          </LazyItem>
-        );
-      })}
-      {footer}
-    </div>
+    <>
+      {header}
+      <div className={className} style={style}>
+        {items.map((item, index) => {
+          const key = keyExtractor(item, index);
+          return (
+            <LazyItem
+              key={key}
+              rootMargin={rootMargin}
+              className={cn(reserveClassName, itemClassName)}
+              minHeight={reserveClassName ? undefined : estimatedItemHeight}
+              placeholder={
+                renderPlaceholder ? (
+                  renderPlaceholder(item, index)
+                ) : (
+                  <div className='h-full w-full animate-pulse rounded-lg bg-muted' />
+                )
+              }
+              onReveal={
+                onEndReached && index === items.length - 1
+                  ? onEndReached
+                  : undefined
+              }
+            >
+              {renderItem(item, index)}
+            </LazyItem>
+          );
+        })}
+        {footer}
+      </div>
+    </>
   );
 }
 

@@ -87,6 +87,9 @@ export default [
         
         // Web APIs
         IntersectionObserver: 'readonly',
+        ResizeObserver: 'readonly',
+        EventTarget: 'readonly',
+        BlobPart: 'readonly',
         PerformanceObserver: 'readonly',
         PerformanceEntry: 'readonly',
         PerformanceResourceTiming: 'readonly',

@@ -1,5 +1,10 @@
 import React from 'react';
 import { cn } from '../lib/utils';
+import {
+  dataAttributes,
+  type DataAttributes,
+  type InputHandle,
+} from '../lib/element-props';
 
 /** Tracking event data for textarea interactions */
 export interface TextAreaTrackingData {
@@ -42,6 +47,44 @@ export interface TextAreaProps {
   autoCapitalize?: 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
   /** Spell correction: `'on'` or `'off'`. */
   autoCorrect?: string;
+  name?: string;
+  required?: boolean;
+  /** Spell checking of what is typed. */
+  spellCheck?: boolean;
+  /** Called when the field loses focus. */
+  onBlur?: () => void;
+  /** Called when the field takes focus. */
+  onFocus?: () => void;
+  /** Key presses in the field (`e.key`: `'Enter'`, `'Escape'`, …). */
+  onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
+  /** For tests: rendered as `data-testid`, as React Native's `testID`. */
+  testID?: string;
+  /** `data-*` attributes. React Native ignores them. */
+  data?: DataAttributes;
+  /** The browser's own tooltip. React Native ignores it. */
+  title?: string;
+  autoFocus?: boolean;
+  /** The action key of a soft keyboard. */
+  enterKeyHint?:
+    'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
+  /**
+   * A handle on the field: `focus()`, `blur()`, `select()` (all its text).
+   * Any React ref.
+   */
+  handle?: React.Ref<InputHandle>;
+  /** Selects the text whenever the field takes focus. */
+  selectOnFocus?: boolean;
+  /**
+   * The bare field: the `<textarea>` alone (no wrapper, no character count)
+   * with no look of its own, `className` on the element as its whole look.
+   * `size`, `resize` and `showCount` are then ignored.
+   */
+  unstyled?: boolean;
+  /**
+   * A click or double click in the field does not reach a pressable row or
+   * card around it. React Native: a touch in a field never does.
+   */
+  stopPressPropagation?: boolean;
   /** Additional textarea props */
   textareaProps?: React.TextareaHTMLAttributes<HTMLTextAreaElement>;
   /** Optional callback for tracking textarea interactions */
@@ -95,11 +138,43 @@ export const TextArea: React.FC<TextAreaProps> = ({
   'aria-label': ariaLabel,
   autoCapitalize,
   autoCorrect,
+  name,
+  required,
+  spellCheck,
+  onBlur,
+  onFocus,
+  onKeyDown,
+  testID,
+  data,
+  title,
+  autoFocus,
+  enterKeyHint,
+  handle,
+  selectOnFocus,
+  unstyled = false,
+  stopPressPropagation,
   textareaProps,
   onTrack,
   trackingLabel,
   componentName,
 }) => {
+  const field = React.useRef<HTMLTextAreaElement | null>(null);
+  React.useImperativeHandle(
+    handle,
+    () => ({
+      focus: () => field.current?.focus(),
+      blur: () => field.current?.blur(),
+      select: () => {
+        field.current?.focus();
+        field.current?.select();
+      },
+    }),
+    []
+  );
+  const stop = stopPressPropagation
+    ? (event: React.MouseEvent) => event.stopPropagation()
+    : undefined;
+
   // Size configurations
   const sizeClasses = {
     sm: 'p-2 text-sm',
@@ -142,41 +217,70 @@ export const TextArea: React.FC<TextAreaProps> = ({
         componentName,
       });
     }
+    onBlur?.();
   };
 
   const characterCount = value.length;
   const showCountInfo = showCount || maxLength !== undefined;
 
+  const fieldClassName = unstyled
+    ? className
+    : cn(
+        'w-full rounded-lg border',
+        'bg-background',
+        'text-foreground',
+        'placeholder:text-muted-foreground',
+        'border-input',
+        'focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent',
+        'transition-colors duration-200',
+        sizeClasses[size],
+        resizeClasses[resize],
+        disabled && 'opacity-50 cursor-not-allowed',
+        readOnly && 'bg-muted cursor-default'
+      );
+  const textarea = (
+    <textarea
+      ref={field}
+      id={id}
+      title={title}
+      autoFocus={autoFocus}
+      enterKeyHint={enterKeyHint}
+      onClick={stop}
+      onDoubleClick={stop}
+      aria-label={ariaLabel}
+      autoCapitalize={autoCapitalize}
+      autoCorrect={autoCorrect}
+      value={value}
+      onChange={handleChange}
+      onBlur={handleBlur}
+      onFocus={
+        onFocus || selectOnFocus
+          ? event => {
+              if (selectOnFocus) event.currentTarget.select();
+              onFocus?.();
+            }
+          : undefined
+      }
+      onKeyDown={onKeyDown}
+      name={name}
+      required={required}
+      spellCheck={spellCheck}
+      data-testid={testID}
+      {...dataAttributes(data)}
+      placeholder={placeholder}
+      rows={rows}
+      disabled={disabled}
+      readOnly={readOnly}
+      maxLength={maxLength}
+      className={fieldClassName}
+      {...textareaProps}
+    />
+  );
+  if (unstyled) return textarea;
+
   return (
     <div className={cn('w-full', className)}>
-      <textarea
-        id={id}
-        aria-label={ariaLabel}
-        autoCapitalize={autoCapitalize}
-        autoCorrect={autoCorrect}
-        value={value}
-        onChange={handleChange}
-        onBlur={handleBlur}
-        placeholder={placeholder}
-        rows={rows}
-        disabled={disabled}
-        readOnly={readOnly}
-        maxLength={maxLength}
-        className={cn(
-          'w-full rounded-lg border',
-          'bg-background',
-          'text-foreground',
-          'placeholder:text-muted-foreground',
-          'border-input',
-          'focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent',
-          'transition-colors duration-200',
-          sizeClasses[size],
-          resizeClasses[resize],
-          disabled && 'opacity-50 cursor-not-allowed',
-          readOnly && 'bg-muted cursor-default'
-        )}
-        {...textareaProps}
-      />
+      {textarea}
 
       {/* Character count */}
       {showCountInfo && (

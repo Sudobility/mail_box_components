@@ -1,6 +1,12 @@
 import React from 'react';
 import { textVariants, designTokens } from '@sudobility/design';
 import { cn } from '../lib/utils';
+import {
+  dataAttributes,
+  dynamicCss,
+  type DataAttributes,
+  type DynamicStyle,
+} from '../lib/element-props';
 
 /**
  * Palette text colours (`text-gray-700`, `dark:text-gray-300`) the design
@@ -17,11 +23,43 @@ const withoutPaletteText = (classes: string) =>
     .filter(c => c && !PALETTE_TEXT.test(c))
     .join(' ');
 
+/** A bare text's size, when it states one: the size class alone. */
+const BARE_SIZE: Record<string, string> = {
+  xs: 'text-xs',
+  sm: 'text-sm',
+  base: 'text-base',
+  lg: 'text-lg',
+  xl: 'text-xl',
+  '2xl': 'text-2xl',
+  '3xl': 'text-3xl',
+  '4xl': 'text-4xl',
+};
+
 export interface TextProps {
   /** Text content */
   children: React.ReactNode;
   /** HTML element to render */
-  as?: 'p' | 'span' | 'div' | 'label' | 'strong' | 'em' | 'small';
+  as?:
+    | 'p'
+    | 'span'
+    | 'div'
+    | 'label'
+    | 'strong'
+    | 'em'
+    | 'small'
+    | 'h1'
+    | 'h2'
+    | 'h3'
+    | 'h4'
+    | 'h5'
+    | 'h6'
+    | 'del'
+    | 'ins'
+    | 'dt'
+    | 'dd'
+    | 'li'
+    | 'legend'
+    | 'figcaption';
   /** Size variant */
   size?: 'xs' | 'sm' | 'base' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
   /** Weight variant */
@@ -57,6 +95,48 @@ export interface TextProps {
   'aria-label'?: string;
   /** Additional className */
   className?: string;
+  id?: string;
+  /** With `as='label'`: the id of the field it names. */
+  htmlFor?: string;
+  /** For tests: rendered as `data-testid`, as React Native's `testID`. */
+  testID?: string;
+  /** The browser's own tooltip. React Native ignores it. */
+  title?: string;
+  /** `data-*` attributes. React Native ignores them. */
+  data?: DataAttributes;
+  /** Inline style for data-driven values (see `DynamicStyle`). */
+  dynamicStyle?: DynamicStyle;
+  /** Text direction (`dir`; React Native: writing direction). */
+  dir?: 'ltr' | 'rtl';
+  'aria-hidden'?: boolean;
+  /**
+   * Makes the text a link in the line it sits in: an `<a href>` here (`as`
+   * is ignored), opened by the system on React Native. `onClick` runs first
+   * and its `e.preventDefault()` cancels the navigation.
+   */
+  href?: string;
+  /** With `href`: where the link opens (`'_blank'`: a new tab). Web only. */
+  target?: '_blank' | '_self' | '_parent' | '_top';
+  /**
+   * Makes the text pressable where it sits (an inline link or action inside
+   * a paragraph). Without `href` it is announced as a link, takes keyboard
+   * focus and answers Enter.
+   */
+  onClick?: React.MouseEventHandler<HTMLElement>;
+  /**
+   * What a text with `onClick` (and no `href`) is to assistive technology
+   * and the keyboard. `'link'` (default): announced as a link, a tab stop,
+   * Enter presses it. `'none'`: a plain text that happens to take a press
+   * (a heading pressed to edit it): no role, no tab stop, no key.
+   */
+  pressRole?: 'link' | 'none';
+  /**
+   * No look of its own: no size, weight, colour or font classes, so the
+   * text takes its parent's (CSS inheritance; a React Native text inside
+   * another text) and `className` / `dynamicStyle` are its whole look.
+   * `size`, `weight` and `color` are then ignored unless stated.
+   */
+  bare?: boolean;
 }
 
 /** The roles a `Text` can take, on both platforms. */
@@ -93,9 +173,9 @@ export type TextRole =
 export const Text: React.FC<TextProps> = ({
   children,
   as: Component = 'p',
-  size = 'base',
-  weight = 'normal',
-  color = 'default',
+  size: sizeProp,
+  weight: weightProp,
+  color: colorProp,
   align,
   transform = 'none',
   truncate = false,
@@ -106,7 +186,23 @@ export const Text: React.FC<TextProps> = ({
   'aria-live': ariaLive,
   'aria-label': ariaLabel,
   className,
+  id,
+  htmlFor,
+  testID,
+  title,
+  data,
+  dynamicStyle,
+  dir,
+  'aria-hidden': ariaHidden,
+  href,
+  target,
+  onClick,
+  pressRole = 'link',
+  bare = false,
 }) => {
+  const size = sizeProp ?? 'base';
+  const weight = weightProp ?? 'normal';
+  const color = colorProp ?? 'default';
   // Map size prop to design system body variant.
   // Sizes that have direct body variants use them; larger sizes (2xl+) use
   // heading variants to get the correct text-size class.
@@ -176,24 +272,56 @@ export const Text: React.FC<TextProps> = ({
     style.WebkitUserSelect = style.userSelect;
   }
 
+  const dynamic = dynamicCss(dynamicStyle);
+  const merged = dynamic ? { ...style, ...dynamic } : style;
+  // An inline link: a real anchor with `href`, else a focusable link role.
+  const pressable = onClick !== undefined && href === undefined;
+  const linkLike = pressable && pressRole === 'link';
+  const Element = (href !== undefined ? 'a' : Component) as React.ElementType;
   return (
-    <Component
+    <Element
+      id={id}
+      htmlFor={
+        Component === 'label' && href === undefined ? htmlFor : undefined
+      }
+      title={title}
+      dir={dir}
+      href={href}
+      target={href !== undefined ? target : undefined}
+      rel={
+        href !== undefined && target === '_blank'
+          ? 'noopener noreferrer'
+          : undefined
+      }
+      tabIndex={linkLike ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={
+        linkLike
+          ? (event: React.KeyboardEvent<HTMLElement>) => {
+              if (event.key === 'Enter') event.currentTarget.click();
+            }
+          : undefined
+      }
+      aria-hidden={ariaHidden}
+      data-testid={testID}
+      {...dataAttributes(data)}
       className={cn(
-        baseClasses,
-        weightClasses[weight],
-        colorOverrides[color],
+        bare ? (sizeProp ? BARE_SIZE[sizeProp] : '') : baseClasses,
+        (linkLike || href !== undefined) && 'cursor-pointer',
+        (!bare || weightProp) && weightClasses[weight],
+        (!bare || colorProp) && colorOverrides[color],
         alignClasses,
         transformClasses,
         truncate && 'truncate',
         lineClamp && 'overflow-hidden',
         className
       )}
-      style={Object.keys(style).length ? style : undefined}
-      role={role}
+      style={Object.keys(merged).length ? merged : undefined}
+      role={role ?? (linkLike ? 'link' : undefined)}
       aria-live={ariaLive}
       aria-label={ariaLabel}
     >
       {children}
-    </Component>
+    </Element>
   );
 };

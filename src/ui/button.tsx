@@ -3,6 +3,12 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../lib/utils';
 import { variants as v } from '@sudobility/design';
+import {
+  dataAttributes,
+  elementHandle,
+  type DataAttributes,
+  type ElementHandle,
+} from '../lib/element-props';
 
 /*
   The design system's gradient and web3 `connect` buttons are a fixed
@@ -18,6 +24,15 @@ const THEMED_GRADIENTS: Record<string, string> = {
   success:
     'bg-gradient-to-r from-success to-success/80 hover:from-success/90 hover:to-success/70 text-success-foreground focus-visible:ring-ring',
 };
+
+/*
+  The link variant, in the theme's tokens only. The design system's own
+  falls back to palette classes without an active theme
+  (`text-blue-600 dark:text-blue-400 focus-visible:ring-blue-500`), which a
+  `className` colour could not fully take back (the `dark:` one stayed).
+*/
+const LINK_CLASSES =
+  'bg-transparent text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline inline-flex items-center justify-center rounded-md px-0 py-0 text-sm font-medium transition-colors duration-200';
 
 // `ring-offset-background`: the design system's focus ring is offset with no
 // offset colour, which Tailwind fills with white — a halo in dark mode.
@@ -106,14 +121,40 @@ export interface ButtonProps
    * Native `Button` opens the URL on press. Ignored with `asChild`.
    */
   href?: string;
-  /** With `href`: save the target instead of showing it (`<a download>`). */
-  download?: boolean;
+  /**
+   * With `href`: save the target instead of showing it (`<a download>`); a
+   * string is the file name to save it under. React Native opens the URL
+   * (the system decides what to do with it) and ignores the name.
+   */
+  download?: boolean | string;
+  /**
+   * A handle on the button: focus on demand, its window box, and the ref an
+   * `ActionMenu anchor` or `useOutsidePress` takes. Any React ref.
+   */
+  handle?: React.Ref<ElementHandle>;
   /**
    * Whether what this button controls is expanded. Declared (not only
    * inherited) as React's `Booleanish` written out, so @sudobility/ui's
    * contract generator compares it with the React Native Button's.
    */
   'aria-expanded'?: boolean | 'true' | 'false';
+  /**
+   * Work in progress: draws a spinner before the label, disables the button
+   * and reports `aria-busy`, as the React Native `Button` does.
+   */
+  loading?: boolean;
+  /** For tests: rendered as `data-testid`, as React Native's `testID`. */
+  testID?: string;
+  /**
+   * Leaves keyboard focus where it is when pressed with a pointer (the mouse
+   * down's default is prevented), so a toolbar button does not take the
+   * caret out of an editor. React Native presses never move focus.
+   */
+  keepFocus?: boolean;
+  /** That it opens a popup, and which kind. React Native ignores it. */
+  'aria-haspopup'?: boolean | 'menu' | 'listbox' | 'dialog';
+  /** `data-*` attributes. React Native ignores them. */
+  data?: DataAttributes;
 }
 
 /**
@@ -145,11 +186,56 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       children,
       href,
       download,
-      ...props
+      handle,
+      loading = false,
+      testID,
+      keepFocus = false,
+      data,
+      onMouseDown,
+      disabled: disabledProp,
+      ...rest
     },
-    ref
+    forwardedRef
   ) => {
+    const element = React.useRef<HTMLButtonElement | null>(null);
+    const ref = React.useCallback(
+      (node: HTMLButtonElement | null) => {
+        element.current = node;
+        if (typeof forwardedRef === 'function') forwardedRef(node);
+        else if (forwardedRef) forwardedRef.current = node;
+      },
+      [forwardedRef]
+    );
+    React.useImperativeHandle(
+      handle,
+      () => elementHandle(() => element.current),
+      []
+    );
     const Comp = asChild ? Slot : 'button';
+    // A loading button cannot be pressed again, on either platform.
+    const props = {
+      ...rest,
+      ...(disabledProp || loading ? { disabled: true } : {}),
+      ...(loading ? { 'aria-busy': true } : {}),
+      ...(testID !== undefined ? { 'data-testid': testID } : {}),
+      ...dataAttributes(data),
+      ...(keepFocus || onMouseDown
+        ? {
+            onMouseDown: (event: React.MouseEvent<HTMLButtonElement>) => {
+              if (keepFocus) event.preventDefault();
+              onMouseDown?.(event);
+            },
+          }
+        : {}),
+    };
+    // Drawn in the label's colour (`border-current`), whatever the variant.
+    const spinner = loading ? (
+      <span
+        aria-hidden='true'
+        data-slot='button-spinner'
+        className='mr-2 inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent align-[-0.125em]'
+      />
+    ) : null;
 
     // ✨ SIMPLE: Get variant classes using the new system
     const variantName = variant || 'default';
@@ -212,6 +298,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           'bg-success text-success-foreground hover:bg-success/90 active:bg-success/80'
         );
       }
+      if (variantName === 'link') return LINK_CLASSES;
       const group = variantName === 'default' ? 'primary' : variantName;
       return fromGroup(group) ?? v.button.primary.default();
     };
@@ -240,19 +327,26 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     if (href !== undefined && !asChild) {
       // A disabled link has no href (so it cannot be followed) and says so.
-      const { disabled, type: _type, ...anchorProps } = props;
+      const {
+        disabled,
+        type: _type,
+        ...anchorProps
+      } = props as React.ButtonHTMLAttributes<HTMLButtonElement>;
       return (
         <a
           className={cn(classes, disabled && 'pointer-events-none opacity-50')}
           ref={ref as unknown as React.Ref<HTMLAnchorElement>}
           href={disabled ? undefined : href}
-          download={download ? '' : undefined}
+          download={
+            typeof download === 'string' ? download : download ? '' : undefined
+          }
           aria-disabled={disabled || undefined}
           onClick={
             handleClick as unknown as React.MouseEventHandler<HTMLAnchorElement>
           }
           {...(anchorProps as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
         >
+          {spinner}
           {children}
         </a>
       );
@@ -260,6 +354,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     return (
       <Comp className={classes} ref={ref} onClick={handleClick} {...props}>
+        {/* A Slot takes exactly one child: no spinner with \`asChild\`. */}
+        {asChild ? null : spinner}
         {children}
       </Comp>
     );
