@@ -14,8 +14,9 @@ import {
  *
  * On the web it is a menu in a small dialog over the page: the title, one
  * `menuitem` button per action (a destructive one in the theme's destructive
- * colour) and a Cancel button. Escape, Cancel and a click outside close it;
- * choosing an action closes it (`onClose('select')`) and then runs the
+ * colour) and a Cancel button. Escape (from anywhere on the page while the
+ * menu is open), Cancel and a click outside close it; choosing an action
+ * closes it (`onClose('select')`) and then runs the
  * action. The arrow keys move
  * between the actions and focus starts on the first. The React Native twin
  * in `@sudobility/components-rn` shows the system's own alert sheet.
@@ -147,6 +148,15 @@ export interface ActionMenuProps {
   hint?: string;
   /** The menu panel's test id. React Native: the system alert has none. */
   testID?: string;
+  /**
+   * Where Escape is heard on the web. `'document'` (default): anywhere on
+   * the page while the menu is open, wherever focus is (a menu opened from
+   * a canvas or by a pass-through press keeps closing on Escape); the key
+   * goes no further. `'menu'`: only while focus is inside the menu, as
+   * before 5.3.91. React Native's menu is modal (the back button closes
+   * it) and ignores it.
+   */
+  escapeScope?: 'document' | 'menu';
 }
 
 export const ActionMenu: React.FC<ActionMenuProps> = ({
@@ -166,6 +176,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   density = 'comfortable',
   itemClassName,
   passThrough = false,
+  escapeScope = 'document',
 }) => {
   const panel = useRef<HTMLDivElement>(null);
   const cancelLabel = cancelLabelProp ?? (anchor ? undefined : 'Cancel');
@@ -247,6 +258,20 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
       document.removeEventListener('contextmenu', outside, true);
     };
   }, [open, through]);
+
+  // Escape closes an open menu wherever focus is. Heard first (capture) and
+  // stopped, so what is under the menu (a dialog, the page's own shortcut)
+  // does not also act on it, and the panel's handler does not close twice.
+  useEffect(() => {
+    if (!open || escapeScope !== 'document') return undefined;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing) return;
+      event.stopPropagation();
+      closeRef.current('escape');
+    };
+    document.addEventListener('keydown', escape, true);
+    return () => document.removeEventListener('keydown', escape, true);
+  }, [open, escapeScope]);
 
   if (!open || typeof document === 'undefined') return null;
 

@@ -1,12 +1,20 @@
 import { default as React, type CSSProperties, ReactNode } from 'react';
 
 /**
- * A plain style object (`{ paddingBottom: 24 }`) for the content region. The
- * same type on React Native, so shared code can pass one to either platform.
+ * The style of the content region, as an object: on the web a
+ * `CSSProperties` or a plain `{ paddingBottom: 24 }`; on React Native (the
+ * twin in `@sudobility/components-rn`, and `@sudobility/ui`'s contract, which
+ * reads this type) a `ViewStyle`, such as the host's safe-area scroll insets.
+ *
+ * The `object` member is on purpose: React Native's `ViewStyle` is an
+ * interface (no index signature) whose values are not only strings and
+ * numbers, so no narrower type written here takes it without importing React
+ * Native's types into web code. Each platform's `ContentLayout` hands the
+ * object to its own style system. (Written as a union so the type keeps its
+ * name in declarations: `@sudobility/ui`'s generator pairs the two
+ * packages' props by that name.)
  */
-export type ContentContainerStyle = {
-  [key: string]: string | number | undefined;
-};
+export type ContentContainerStyle = CSSProperties | object;
 
 export interface ContentLayoutProps {
   /**
@@ -29,7 +37,10 @@ export interface ContentLayoutProps {
   className?: string;
   /** Optional class for the content region. */
   contentClassName?: string;
-  /** Optional inline style of the content region (a plain style object). */
+  /**
+   * Optional inline style of the content region: a style object of the
+   * platform (`CSSProperties` here, a `ViewStyle` on React Native).
+   */
   contentContainerStyle?: ContentContainerStyle;
   /**
    * Pull to refresh on React Native. Accepted for parity and ignored on the

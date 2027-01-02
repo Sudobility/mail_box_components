@@ -154,6 +154,14 @@ Fourth round (5.3.88), rough edges the product libraries reported:
   document closes the menu and the event goes on to its target, so a right
   click elsewhere reopens the host's menu at the new point);
   `MenuPresenter` gets the anchor's `ElementBox` as a third argument.
+  Escape closes an open menu from anywhere (5.3.91): a capture-phase
+  `keydown` on the document, stopped there, so what is under the menu does
+  not also act on it; `escapeScope='menu'` keeps it to the focused menu.
+- 5.3.91: `ContentContainerStyle` (`ContentLayout contentContainerStyle`)
+  is `object`, so React's `CSSProperties` and, through `@sudobility/ui`'s
+  contract, React Native's `ViewStyle` are both accepted without React
+  Native types here. `CodeBlock`'s check mark has one timer: a second copy
+  restarts its two seconds, unmount clears it.
 - Bug fixes: `Spinner tone='ink'` drops the design system's ring colours
   (it kept `dark:border-*`); `ScrollArea hideScrollbar` adds one
   `::-webkit-scrollbar` rule to the page (`data-scrollbar="hidden"`);

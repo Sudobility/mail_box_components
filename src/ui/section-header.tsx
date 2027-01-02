@@ -36,9 +36,12 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 }) => {
   return (
     <div className={cn('p-4 border-b', ui.border.default, className)}>
-      <div className='flex items-center justify-between'>
-        <h2 className={textVariants.heading.h4()}>{title}</h2>
-        <div className='flex items-center space-x-2'>
+      {/* Fixed row height so headers line up whether or not they show the add button or spinner */}
+      <div className='flex h-7 items-center justify-between'>
+        <h2 className={cn(textVariants.heading.h4(), 'min-w-0 truncate')}>
+          {title}
+        </h2>
+        <div className='flex flex-shrink-0 items-center space-x-2'>
           {loading && (
             <div className='w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin'></div>
           )}
@@ -46,7 +49,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
             <button
               onClick={onAdd}
               className={cn(
-                'p-1 rounded hover:bg-muted',
+                'flex items-center justify-center p-1 rounded hover:bg-muted',
                 ui.transition.default
               )}
               title={addButtonTooltip}
