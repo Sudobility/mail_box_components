@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ClipboardDocumentIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
 import { useCodeLoader } from '../hooks/useCodeLoader';
@@ -70,6 +70,18 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
   const { t } = useTranslation('codeBlock');
   const { code: loadedCode, loading, error } = useCodeLoader(filename || '');
   const [copied, setCopied] = useState(false);
+  // The check mark's two seconds: one timer, restarted by a second copy and
+  // cleared on unmount (a copy that resolves after unmount starts none).
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
+      copiedTimer.current = null;
+    };
+  }, []);
 
   // Use direct code if provided, otherwise use loaded code
   const code = directCode || loadedCode;
@@ -127,8 +139,14 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
     if (code) {
       try {
         await navigator.clipboard.writeText(code);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        if (mounted.current) {
+          setCopied(true);
+          if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
+          copiedTimer.current = setTimeout(() => {
+            copiedTimer.current = null;
+            setCopied(false);
+          }, 2000);
+        }
         onCopy?.();
       } catch {
         // Copy failed
